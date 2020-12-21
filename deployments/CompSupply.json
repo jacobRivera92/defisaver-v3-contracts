@@ -284,9 +284,6 @@
 		}
 	],
 	"networks": {
-		"local": {
-			"address": "0x32A1A43203c93600555C200104D21c3584ED1A28",
-			"args": []
-		}
+		"local": {}
 	}
 }
