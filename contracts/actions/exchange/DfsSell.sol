@@ -5,12 +5,11 @@ pragma experimental ABIEncoderV2;
 
 import "../../interfaces/IDSProxy.sol";
 import "../../exchangeV3/DFSExchangeCore.sol";
-import "../../utils/TokenUtils.sol";
 import "../../utils/GasBurner.sol";
 import "../ActionBase.sol";
 
 /// @title A exchange sell action through the dfs exchange
-contract DFSSell is ActionBase, DFSExchangeCore, TokenUtils, GasBurner {
+contract DFSSell is ActionBase, DFSExchangeCore, GasBurner {
 
     uint internal constant RECIPIE_FEE = 400;
     uint internal constant DIRECT_FEE = 800;
@@ -78,7 +77,7 @@ contract DFSSell is ActionBase, DFSExchangeCore, TokenUtils, GasBurner {
         exchangeData.user = getUserAddress();
         exchangeData.dfsFeeDivider = _fee;
 
-        (, uint256 exchangedAmount) = _sell(exchangeData);
+        (address wrapper, uint256 exchangedAmount) = _sell(exchangeData);
 
         withdrawTokens(exchangeData.destAddr, _to, exchangedAmount);
 
@@ -87,10 +86,10 @@ contract DFSSell is ActionBase, DFSExchangeCore, TokenUtils, GasBurner {
             msg.sender,
             "DfsSell",
             abi.encode(
+                wrapper,
                 exchangeData.srcAddr,
                 exchangeData.destAddr,
-                exchangeData.srcAddr,
-                exchangeData.destAddr,
+                exchangeData.srcAmount,
                 exchangedAmount
             )
         );
