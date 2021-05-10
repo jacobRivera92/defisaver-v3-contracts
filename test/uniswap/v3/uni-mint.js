@@ -35,9 +35,9 @@ describe('Uni-Mint-V3', () => {
         positionManager = await hre.ethers.getContractAt('IUniswapV3NonfungiblePositionManager', '0xC36442b4a4522E871399CD717aBDD847Ab11FE88');
     });
 
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < uniPairs.length; i++) {
         // eslint-disable-next-line prefer-template
-        it('... should supply ' + uniPairs[i].tokenA + '/' + uniPairs[i].tokenB + ' to uniswap', async () => {
+        it('... should mint a ' + uniPairs[i].tokenA + '/' + uniPairs[i].tokenB + ' position to uniswap', async () => {
             const tokenDataA = await getAssetInfo(uniPairs[i].tokenA);
             const tokenDataB = await getAssetInfo(uniPairs[i].tokenB);
             const numberOfPositionsBefore = await positionManager.balanceOf(senderAcc.address);
