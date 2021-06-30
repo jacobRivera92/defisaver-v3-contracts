@@ -22,7 +22,7 @@ const { openVault } = require('../actions');
 
 const { fetchMakerAddresses } = require('../utils-mcd');
 
-describe('Mcd-Repay-Recipe', function () {
+describe('Mcd-Repay-Strategy', function () {
     this.timeout(120000);
 
     let senderAcc;
