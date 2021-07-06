@@ -9,7 +9,7 @@ import "./helpers/ReflexerHelper.sol";
 /// @title Withdraw lpToken from the contract and provide less cover for a SAFE
 contract ReflexerNativeUniV2SaviourWithdraw is ActionBase, ReflexerHelper {
     /// @param to - The address that will receive the LP tokens
-    /// @param safeId - The ID of the SAFE to protect. This ID should be registered inside GebSafeManager
+    /// @param safeId - The ID of the SAFE that's protected. This ID should be registered inside GebSafeManager
     /// @param lpTokenAmount - amount of LP tokens to withdraw
     struct Params {
         address to;
@@ -52,6 +52,7 @@ contract ReflexerNativeUniV2SaviourWithdraw is ActionBase, ReflexerHelper {
     //////////////////////////// ACTION LOGIC ////////////////////////////
 
     function _reflexerSaviourWithdraw(Params memory _inputData) internal {
+        
         ISAFESaviour(NATIVE_UNDERLYING_UNI_V_TWO_SAVIOUR_ADDRESS).withdraw(
             _inputData.safeId,
             _inputData.lpTokenAmount,
@@ -62,7 +63,7 @@ contract ReflexerNativeUniV2SaviourWithdraw is ActionBase, ReflexerHelper {
             address(this),
             msg.sender,
             "ReflexerNativeUniV2SaviourWithdraw",
-            abi.encode(_inputData.safeId, _inputData.lpTokenAmount, _inputData.to)
+            abi.encode(_inputData)
         );
     }
 
