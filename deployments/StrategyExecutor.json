@@ -22,8 +22,14 @@
 			"type": "error"
 		},
 		{
-			"inputs": [],
-			"name": "StrategyNotActiveError",
+			"inputs": [
+				{
+					"internalType": "uint256",
+					"name": "",
+					"type": "uint256"
+				}
+			],
+			"name": "SubNotActiveError",
 			"type": "error"
 		},
 		{
@@ -74,7 +80,7 @@
 			"inputs": [
 				{
 					"internalType": "uint256",
-					"name": "_strategyId",
+					"name": "_subId",
 					"type": "uint256"
 				}
 			],
@@ -86,21 +92,11 @@
 		{
 			"inputs": [
 				{
-					"internalType": "uint256",
-					"name": "_strategyId",
-					"type": "uint256"
-				},
-				{
-					"internalType": "uint256",
-					"name": "_templateIndex",
-					"type": "uint256"
-				},
-				{
 					"components": [
 						{
-							"internalType": "address",
-							"name": "proxy",
-							"type": "address"
+							"internalType": "uint64",
+							"name": "strategyId",
+							"type": "uint64"
 						},
 						{
 							"internalType": "bool",
@@ -108,39 +104,29 @@
 							"type": "bool"
 						},
 						{
-							"internalType": "uint64[]",
-							"name": "templateIds",
-							"type": "uint64[]"
-						},
-						{
-							"internalType": "uint64",
-							"name": "posInUserArr",
-							"type": "uint64"
-						},
-						{
-							"internalType": "bytes[]",
-							"name": "subData",
-							"type": "bytes[]"
+							"internalType": "address",
+							"name": "userProxy",
+							"type": "address"
 						},
 						{
 							"internalType": "bytes[]",
 							"name": "triggerData",
 							"type": "bytes[]"
+						},
+						{
+							"internalType": "bytes[]",
+							"name": "recipeData",
+							"type": "bytes[]"
 						}
 					],
-					"internalType": "struct StrategyData.Strategy",
-					"name": "_strategy",
+					"internalType": "struct StrategyModel.StrategySub",
+					"name": "_sub",
 					"type": "tuple"
 				},
 				{
 					"internalType": "bytes[]",
 					"name": "_triggerCallData",
 					"type": "bytes[]"
-				},
-				{
-					"internalType": "contract Subscriptions",
-					"name": "_sub",
-					"type": "address"
 				}
 			],
 			"name": "checkTriggers",
@@ -152,12 +138,7 @@
 			"inputs": [
 				{
 					"internalType": "uint256",
-					"name": "_strategyId",
-					"type": "uint256"
-				},
-				{
-					"internalType": "uint256",
-					"name": "_templateIndex",
+					"name": "_subId",
 					"type": "uint256"
 				},
 				{
