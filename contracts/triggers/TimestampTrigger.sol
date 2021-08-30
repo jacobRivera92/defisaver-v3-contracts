@@ -19,7 +19,7 @@ contract TimestampTrigger is ITrigger, AdminAuth {
         return false;
     }
 
-    function parseInputs(bytes memory _callData) public pure returns (Params memory params) {
-        params = abi.decode(_callData, (Params));
+    function parseInputs(bytes memory _subData) public pure returns (Params memory params) {
+        params = abi.decode(_subData, (Params));
     }
 }
