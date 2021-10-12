@@ -1,25 +1,21 @@
 const hre = require('hardhat');
-const { expect, assert } = require('chai');
+const { expect } = require('chai');
 
 const dfs = require('@defisaver/sdk');
 
-const { getAssetInfo, assetAmountInWei, assetAmountInEth } = require('@defisaver/tokens');
+const { getAssetInfo, assetAmountInWei } = require('@defisaver/tokens');
 
 const {
-    getAddrFromRegistry,
     getProxy,
     redeploy,
     approve,
     formatExchangeObj,
-    balanceOf,
-    nullAddress,
     fetchAmountinUSDPrice,
     depositToWeth,
     setNewExchangeWrapper,
 } = require('../utils');
 
 const {
-    getBorrowBalance,
     getSupplyBalance,
     getCompRatio,
 } = require('../utils-comp');
@@ -39,26 +35,19 @@ describe('Compound-Boost-Strategy', function () {
     let strategyExecutor;
     let strategyId;
     let uniWrapper;
-    let RecipeExecutorAddr;
     let compView;
-    let dydxFlAddr;
-    let aaveV2FlAddr;
+    let ratioOver;
+    let targetRatio;
 
     before(async () => {
         senderAcc = (await hre.ethers.getSigners())[0];
         botAcc = (await hre.ethers.getSigners())[1];
-        await redeploy('CompSupply');
-        await redeploy('CompBorrow');
+
         await redeploy('RecipeExecutor');
         await redeploy('DFSSell');
         await redeploy('FLDyDx');
         await redeploy('FLAaveV2');
         compView = await redeploy('CompView');
-        dydxFlAddr = await getAddrFromRegistry('FLDyDx');
-        aaveV2FlAddr = await getAddrFromRegistry('FLAaveV2');
-
-        uniWrapper = await redeploy('UniswapWrapperV3');
-        RecipeExecutorAddr = await getAddrFromRegistry('RecipeExecutor');
         await redeploy('BotAuth');
         await redeploy('ProxyAuth');
         await redeploy('StrategyStorage');
@@ -67,15 +56,11 @@ describe('Compound-Boost-Strategy', function () {
         await redeploy('StrategyProxy');
         await redeploy('RecipeExecutor');
         await redeploy('GasFeeTaker');
-        await redeploy('McdRatioCheck');
         await redeploy('CompSupply');
         await redeploy('CompBorrow');
         await redeploy('CompoundRatioTrigger');
         strategyExecutor = await redeploy('StrategyExecutor');
-        compView = await redeploy('CompView');
-
         uniWrapper = await redeploy('UniswapWrapperV3');
-        RecipeExecutorAddr = await getAddrFromRegistry('RecipeExecutor');
 
         senderAcc = (await hre.ethers.getSigners())[0];
         proxy = await getProxy(senderAcc.address);
@@ -90,9 +75,9 @@ describe('Compound-Boost-Strategy', function () {
             const initialBorrowAmount = hre.ethers.utils.parseUnits('10000', 18);
             await approve(getAssetInfo('WETH').address, proxy.address);
             await depositToWeth(initialCollAmount);
-            console.log(`supplying${initialCollAmount}`);
+            console.log(`supplying ${initialCollAmount}`);
             await supplyComp(proxy, getAssetInfo('cETH').address, getAssetInfo('WETH').address, initialCollAmount, senderAcc.address);
-            console.log(`borrowing${initialBorrowAmount}`);
+            console.log(`borrowing ${initialBorrowAmount}`);
             await borrowComp(proxy, getAssetInfo('cDAI').address, initialBorrowAmount, senderAcc.address);
         }
     });
@@ -141,8 +126,8 @@ describe('Compound-Boost-Strategy', function () {
 
         await createStrategy(proxy, ...callData, true);
 
-        const targetRatio = hre.ethers.utils.parseUnits('2', '18');
-        const ratioOver = hre.ethers.utils.parseUnits('2.5', '18');
+        targetRatio = hre.ethers.utils.parseUnits('2', '18');
+        ratioOver = hre.ethers.utils.parseUnits('2.5', '18');
 
         strategyId = await subCompBoostStrategy(proxy, ratioOver, targetRatio);
         // sub strategy
@@ -151,10 +136,12 @@ describe('Compound-Boost-Strategy', function () {
     it('... should trigger a Comp boost strategy', async () => {
         const ratioBefore = await getCompRatio(compView, proxy.address);
         console.log(ratioBefore.toString());
+        expect(ratioBefore).to.be.gt(ratioOver);
         const boostAmount = hre.ethers.utils.parseUnits('12000', 18);
         await callCompBoostStrategy(botAcc, strategyExecutor, strategyId, boostAmount);
 
         const ratioAfter = await getCompRatio(compView, proxy.address);
         console.log(ratioAfter.toString());
+        expect(ratioAfter).to.be.lt(targetRatio);
     });
 });
