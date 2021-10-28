@@ -102,7 +102,7 @@ describe('Liquity-Boost-Strategy', function () {
         );
 
         const feeTakingAction = new dfs.actions.basic.GasFeeAction(
-            '0', '%wethAddr', '$2',
+            '%boostGasCost', '%wethAddr', '$2',
         );
 
         const liquitySupplyAction = new dfs.actions.liquity.LiquitySupplyAction(
@@ -121,8 +121,8 @@ describe('Liquity-Boost-Strategy', function () {
 
         await createStrategy(proxy, ...callData, true);
 
-        const ratioOver = hre.ethers.utils.parseUnits('1.7', '18');
-        const targetRatio = hre.ethers.utils.parseUnits('2', '18');
+        const ratioOver = Float2BN('2.4');
+        const targetRatio = Float2BN('2');
 
         // eslint-disable-next-line max-len
         strategyId = await subLiquityBoostStrategy(proxy, maxFeePercentage, ratioOver, targetRatio);
@@ -130,7 +130,7 @@ describe('Liquity-Boost-Strategy', function () {
 
     it('... should trigger a Liquity Boost strategy', async () => {
         const { ratio: ratioBefore } = await getRatio(liquityView, proxyAddr);
-        const boostAmount = hre.ethers.utils.parseUnits(fetchAmountinUSDPrice('LUSD', '5000'), '18');
+        const boostAmount = Float2BN(fetchAmountinUSDPrice('LUSD', '5000'));
 
         // eslint-disable-next-line max-len
         await callLiquityBoostStrategy(botAcc, strategyExecutor, strategyId, boostAmount, proxyAddr);
