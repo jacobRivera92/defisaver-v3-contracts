@@ -7,9 +7,6 @@ const {
     getProxy,
     redeploy,
     fetchAmountinUSDPrice,
-    formatExchangeObj,
-    WETH_ADDRESS,
-    depositToWeth,
     approve,
     YEARN_REGISTRY_ADDRESS,
     balanceOf,
@@ -29,7 +26,7 @@ const { subMcdRepayStrategy, callMcdRepayFromYearnStrategy } = require('../strat
 
 const { openVault, yearnSupply } = require('../actions');
 
-describe('Mcd-Repay-Strategy', function () {
+describe('Mcd-Repay-Yearn-Strategy', function () {
     this.timeout(1200000);
 
     let senderAcc;
