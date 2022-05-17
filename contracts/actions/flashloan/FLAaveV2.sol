@@ -41,15 +41,6 @@ contract FLAaveV2 is ActionBase, StrategyModel, ReentrancyGuard, FLHelper, IFlas
 
     FLFeeFaucet public constant flFeeFaucet = FLFeeFaucet(DYDX_FL_FEE_FAUCET);
 
-    struct FLAaveV2Data {
-        address[] tokens;
-        uint256[] amounts;
-        uint256[] modes;
-        address onBehalfOf;
-        address flParamGetterAddr;
-        bytes flParamGetterData;
-    }
-
     /// @inheritdoc ActionBase
     function executeAction(
         bytes memory _callData,
