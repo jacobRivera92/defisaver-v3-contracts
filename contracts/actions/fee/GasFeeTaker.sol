@@ -45,7 +45,7 @@ contract GasFeeTaker is ActionBase, GasFeeHelper {
     }
 
     function _takeFee(GasFeeTakerParams memory _inputData) internal returns (uint256 amountLeft) {
-        uint256 txCost = calcGasCost(_inputData.gasUsed, _inputData.feeToken);
+        uint256 txCost = calcGasCost(_inputData.gasUsed, _inputData.feeToken, 0);
 
         // cap at 20% of the max amount
         if (txCost >= (_inputData.availableAmount / 5)) {
