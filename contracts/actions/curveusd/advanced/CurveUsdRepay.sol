@@ -5,18 +5,24 @@ import { ICrvUsdController, ICrvUsdControllerFactory, ILLAMMA } from "../../../i
 import "../../../utils/TokenUtils.sol";
 import "../../ActionBase.sol";
 import "../helpers/CurveUsdHelper.sol";
+import "./CurveUsdSwapper.sol";
 
+/// @title CurveUsdRepay 
 contract CurveUsdRepay is ActionBase, CurveUsdHelper {
     using TokenUtils for address;
 
+    /// @param controllerAddress Address of the curveusd market controller
+    /// @param collAmount Amount of coll we're going to sell for crvUsd to repay debt
+    /// @param to Where to send the leftover funds if full close
+    /// @param minAmount Minimum amount of crvUSD to receive after sell
+    /// @param additionalData Additional data where curve swap path is encoded
     struct Params {
         address controllerAddress;
         uint256 collAmount;
         address to;
-        uint256[] swapData;
+        uint256 minAmount;
+        bytes additionalData;
     }
-
-    bytes4 constant CURVE_SWAPPER_ID = bytes4(keccak256("CurveUsdSwapper"));
 
     /// @inheritdoc ActionBase
     function executeAction(
@@ -55,15 +61,16 @@ contract CurveUsdRepay is ActionBase, CurveUsdHelper {
         /// @dev see ICrvUsdController natspec
         if (_params.collAmount == 0) revert();
 
-        // TODO: change this currently drawn from registry
-        address crvUsdSwapper = registry.getAddr(CURVE_SWAPPER_ID);
-
-        _params.swapData[0] = _params.collAmount;
-        _params.swapData[1] = 0;// hardcoded route for now
+        address curveUsdSwapper = registry.getAddr(CURVE_SWAPPER_ID);
+        uint256[] memory swapData =
+             _setupCurvePath(curveUsdSwapper, _params.additionalData, _params.collAmount, _params.minAmount);
         
-        ICrvUsdController(_params.controllerAddress).repay_extended(crvUsdSwapper, _params.swapData);
+        
+        ICrvUsdController(_params.controllerAddress).repay_extended(curveUsdSwapper, swapData);
 
-        // TODO: cleanup???
+        // TODO: CurveSwapper cleanup???
+
+        _sendLeftoverFunds(_params.controllerAddress, _params.to);
 
         return (
             _params.collAmount,
