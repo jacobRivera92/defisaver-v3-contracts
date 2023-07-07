@@ -3,14 +3,14 @@
 pragma solidity =0.8.10;
 
 import "../../actions/aaveV3/helpers/AaveV3Helper.sol";
-import "../actions/aaveV3/helpers/AaveV3LSVHelper.sol";
+import "../helpers/LSVUtilHelper.sol";
 import "../../utils/TokenUtils.sol";
 import "../../interfaces/LSTs/ICBETH.sol";
 import "../../interfaces/LSTs/IRETH.sol";
 import "../../interfaces/LSTs/IWstETH.sol";
 import "../../DS/DSMath.sol";
 
-contract AaveV3LSVProfitTracker is AaveV3Helper, AaveV3LSVHelper, DSMath{
+contract AaveV3LSVProfitTracker is AaveV3Helper, LSVUtilHelper, DSMath{
     using TokenUtils for address;
 
     mapping(address => int256) public unrealisedProfit;
@@ -60,17 +60,6 @@ contract AaveV3LSVProfitTracker is AaveV3Helper, AaveV3LSVHelper, DSMath{
     function downCastUintToInt(uint256 uintAmount) internal pure returns(int256 amount){
         require(uintAmount <= uint256(type(int256).max));
         return int256(uintAmount);
-    }
-
-    function isPositionClosed(address _user, address _collToken, address _market) internal view returns(bool){
-        IL2PoolV3 lendingPool = getLendingPool(_market);
-        DataTypes.ReserveData memory reserveData = lendingPool.getReserveData(_collToken);
-        uint256 aTokenBalance = reserveData.aTokenAddress.getBalance(_user);
-        if (aTokenBalance == 0) {
-            return true;
-        } else {
-            return false;
-        }
     }
 
 }
