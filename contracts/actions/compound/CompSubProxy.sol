@@ -6,11 +6,17 @@ import "../../auth/AdminAuth.sol";
 import "../../auth/ProxyPermission.sol";
 import "../../core/strategy/SubStorage.sol";
 
+/// @title Contract that subscribes users to Compound V2 automation bundles
 contract CompSubProxy is StrategyModel, AdminAuth, ProxyPermission, CoreHelper {
-    uint64 public constant REPAY_BUNDLE_ID = 3; 
-    uint64 public constant BOOST_BUNDLE_ID = 4;
+    uint64 public immutable REPAY_BUNDLE_ID; 
+    uint64 public immutable BOOST_BUNDLE_ID;
 
     enum RatioState { OVER, UNDER }
+
+    constructor(uint64 _repayBundleId, uint64 _boostBundleId) {
+        REPAY_BUNDLE_ID = _repayBundleId;
+        BOOST_BUNDLE_ID = _boostBundleId;
+    }
 
     /// @dev 5% offset acceptable
     uint256 internal constant RATIO_OFFSET = 50000000000000000;
@@ -24,6 +30,7 @@ contract CompSubProxy is StrategyModel, AdminAuth, ProxyPermission, CoreHelper {
         uint128 targetRatioBoost;
         uint128 targetRatioRepay;
         bool boostEnabled;
+        bool enableAsColl;
     }
 
     /// @notice Parses input data and subscribes user to repay and boost bundles
@@ -120,7 +127,7 @@ contract CompSubProxy is StrategyModel, AdminAuth, ProxyPermission, CoreHelper {
     }
 
     /// @notice Formats a StrategySub struct to a Repay bundle from the input data of the specialized comp sub
-    function formatRepaySub(CompSubData memory _subData, address _proxy) public pure returns (StrategySub memory repaySub) {
+    function formatRepaySub(CompSubData memory _subData, address _proxy) public view returns (StrategySub memory repaySub) {
         repaySub.strategyOrBundleId = REPAY_BUNDLE_ID;
         repaySub.isBundle = true;
 
@@ -129,24 +136,23 @@ contract CompSubProxy is StrategyModel, AdminAuth, ProxyPermission, CoreHelper {
         repaySub.triggerData =  new bytes[](1);
         repaySub.triggerData[0] = triggerData;
 
-        repaySub.subData = new bytes32[](4);
-        repaySub.subData[1] = bytes32(uint256(uint160(_subData.baseToken)));
+        repaySub.subData = new bytes32[](2);
         repaySub.subData[2] = bytes32(uint256(1)); // ratioState = repay
         repaySub.subData[3] = bytes32(uint256(_subData.targetRatioRepay)); // targetRatio
     }
 
     /// @notice Formats a StrategySub struct to a Boost bundle from the input data of the specialized comp sub
-    function formatBoostSub(CompSubData memory _subData, address _proxy) public pure returns (StrategySub memory boostSub) {
+    function formatBoostSub(CompSubData memory _subData, address _proxy) public view returns (StrategySub memory boostSub) {
         boostSub.strategyOrBundleId = BOOST_BUNDLE_ID;
         boostSub.isBundle = true;
 
         // format data for ratio trigger if currRatio > maxRatio = true
-        bytes memory triggerData = abi.encode(_proxy, _subData.market, uint256(_subData.maxRatio), uint8(RatioState.OVER));
+        bytes memory triggerData = abi.encode(_proxy, uint256(_subData.maxRatio), uint8(RatioState.OVER));
         boostSub.triggerData =  new bytes[](1);
         boostSub.triggerData[0] = triggerData;
 
-        boostSub.subData =  new bytes32[](4);
-        boostSub.subData[0] = bytes32(uint256(uint160(_subData.market)));
+        boostSub.subData =  new bytes32[](3);
+        boostSub.subData[0] = bytes32(uint256(_subData.enableAsColl ? 1 : 0)); // enableAsColl
         boostSub.subData[2] = bytes32(uint256(0)); // ratioState = boost
         boostSub.subData[3] = bytes32(uint256(_subData.targetRatioBoost)); // targetRatio
     }
