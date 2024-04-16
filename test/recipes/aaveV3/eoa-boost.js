@@ -1,21 +1,21 @@
 const hre = require('hardhat');
 const dfs = require('@defisaver/sdk');
 const { expect } = require('chai');
-const { getAssetInfoByAddress, getAssetInfo } = require('@defisaver/tokens');
+const { getAssetInfo } = require('@defisaver/tokens');
 const {
-    takeSnapshot, revertToSnapshot, getProxy, redeploy,
+    getProxy, redeploy,
     setBalance, approve, nullAddress, fetchAmountinUSDPrice,
     addrs,
     setNewExchangeWrapper,
     formatMockExchangeObj,
+    chainIds,
 } = require('../../utils');
 const { executeAction } = require('../../actions');
 
-describe('Aave-Supply', function () {
+describe('Aave-EOA-Boost', function () {
     const network = hre.network.config.name;
     this.timeout(150000);
-    let senderAcc; let proxy; let pool;
-    let WETH_ADDRESS;
+    let senderAcc; let proxy; let pool; let wethAddr; let daiAddr;
 
     before(async () => {
         console.log('NETWORK:', network);
@@ -24,30 +24,48 @@ describe('Aave-Supply', function () {
         const mockWrapper = await redeploy('MockExchangeWrapper');
         await setNewExchangeWrapper(senderAcc, mockWrapper.address);
         await redeploy('AaveV3DelegateWithSig');
+        await redeploy('AaveV3Supply');
+
+        wethAddr = getAssetInfo('WETH', chainIds[network]).address;
+        daiAddr = getAssetInfo('DAI', chainIds[network]).address;
 
         const aaveMarketContract = await hre.ethers.getContractAt('IPoolAddressesProvider', addrs[network].AAVE_MARKET);
         const poolAddress = await aaveMarketContract.getPool();
         const poolContractName = network !== 'mainnet' ? 'IL2PoolV3' : 'IPoolV3';
         pool = await hre.ethers.getContractAt(poolContractName, poolAddress);
 
-        WETH_ADDRESS = addrs[network].WETH_ADDRESS;
-        const amount = hre.ethers.utils.parseUnits('100', 18);
-        aWETH = (await pool.getReserveData(WETH_ADDRESS)).aTokenAddress;
-        await setBalance(
-            WETH_ADDRESS, senderAcc.address, amount,
+        const collAmountInUSD = fetchAmountinUSDPrice('WETH', '100000');
+        const debtAmountInUSD = fetchAmountinUSDPrice('DAI', '20000');
+        const supplyAmountInWei = hre.ethers.utils.parseUnits(
+            collAmountInUSD, 18,
         );
-        await approve(WETH_ADDRESS, poolAddress, senderAcc);
-        await pool.supply(WETH_ADDRESS, amount, senderAcc.address, 0);
+        const borrowAmountWei = hre.ethers.utils.parseUnits(
+            debtAmountInUSD, 18,
+        );
+
+        await setBalance(
+            wethAddr, senderAcc.address, supplyAmountInWei,
+        );
+        await approve(wethAddr, poolAddress, senderAcc);
+        await pool.supply(wethAddr, supplyAmountInWei, senderAcc.address, 0);
+        await pool.borrow(daiAddr, borrowAmountWei, 2, 0, senderAcc.address);
+        console.log('We\'ve supplied 100k$ of WETH');
+        console.log('We\'ve borrowed 20k$ DAI');
     });
 
     it('... should boost EOA position', async () => {
         const daiVariableDebtToken = '0xcF8d0c70c850859266f5C338b38F9D663181C314';
         const delegator = senderAcc.address;
         const delegatee = proxy.address;
-        const value = hre.ethers.utils.parseUnits('50000', 18);
+        const boostAmount = hre.ethers.utils.parseUnits('20000', 18);
         const debtTokenContract = await hre.ethers.getContractAt('IDebtToken', daiVariableDebtToken);
         const nonce = await debtTokenContract.nonces(delegator);
         const deadline = '1812843907';
+        const exchangeData = await formatMockExchangeObj(
+            getAssetInfo('DAI'),
+            getAssetInfo('WETH'),
+            boostAmount,
+        );
         const signature = hre.ethers.utils.splitSignature(
             // @dev - _signTypedData will be renamed to signTypedData in future ethers versions
             // eslint-disable-next-line no-underscore-dangle
@@ -68,42 +86,38 @@ describe('Aave-Supply', function () {
                 },
                 {
                     delegatee: proxy.address,
-                    value,
+                    value: boostAmount,
                     nonce, // debtToken.nonces(owner)
                     deadline,
                 },
             ),
         );
+
         const delegateWithSigAction = new dfs.actions.aaveV3.AaveV3DelegateWithSigCredit(
             daiVariableDebtToken, delegator, delegatee,
-            value, deadline, signature.v, signature.r, signature.s,
+            boostAmount, deadline, signature.v, signature.r, signature.s,
         );
         const borrowAction = new dfs.actions.aaveV3.AaveV3BorrowAction(
-            true, nullAddress, value, proxy.address, 2, 4, true, senderAcc.address,
+            true, nullAddress, boostAmount, proxy.address, 2, 4, true, senderAcc.address,
         );
-        const exchangeData = await formatMockExchangeObj(
-            getAssetInfo('DAI'),
-            getAssetInfo('WETH'),
-            value,
-        );
-
         const sellAction = new dfs.actions.basic.SellAction(
             exchangeData, proxy.address, proxy.address,
         );
-
         const supplyAction = new dfs.actions.aaveV3.AaveV3SupplyAction(
-            true, nullAddress, '$3', proxy.address, WETH_ADDRESS, 0, true, true, senderAcc.address,
+            true, nullAddress, '$3', proxy.address, wethAddr, 0, true, true, senderAcc.address,
         );
+
         const recipe = new dfs.Recipe('AaveV3EOABoost',
             [delegateWithSigAction, borrowAction, sellAction, supplyAction]);
         const functionData = recipe.encodeForDsProxyCall()[1];
         const view = await (await hre.ethers.getContractFactory('AaveV3View')).deploy();
         const loanDataPre = await view.getLoanData(addrs[network].AAVE_MARKET, senderAcc.address);
         await executeAction('RecipeExecutor', functionData, proxy);
+
         const loanData = await view.getLoanData(addrs[network].AAVE_MARKET, senderAcc.address);
-        console.log(loanDataPre.collAmounts[0]);
-        console.log(loanData.collAmounts[0]);
-        console.log(loanDataPre.borrowVariableAmounts[0]);
-        console.log(loanData.borrowVariableAmounts[0]);
+        expect(loanDataPre.collAmounts[0]).to.be.lt(loanData.collAmounts[0]);
+        expect(loanDataPre.borrowVariableAmounts[0]).to.be.lt(loanData.borrowVariableAmounts[0]);
+        console.log(`Our position currently has ${loanData.collAmounts[0] / 1e8}$ of ETH supplied`);
+        console.log(`Our position currently has ${loanData.borrowVariableAmounts[0] / 1e8}$ of DAI borrowed`);
     });
 });
