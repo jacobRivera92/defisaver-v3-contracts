@@ -2,19 +2,11 @@
 
 pragma solidity =0.8.10;
 
-import "../../utils/TokenUtils.sol";
 import "../ActionBase.sol";
-import "./helpers/AaveV3Helper.sol";
 import "../../interfaces/aaveV3/IDebtToken.sol";
 
 /// @title Delegate credit for someone to borrow on user's wallet behalf with his signature
-contract AaveV3DelegateWithSig is ActionBase, AaveV3Helper {
-    using TokenUtils for address;
-
-    uint256 internal constant STABLE_ID = 1;
-    uint256 internal constant VARIABLE_ID = 2;
-    
-    error NonExistantRateMode();
+contract AaveV3DelegateWithSig is ActionBase {
 
     struct Params {
         address debtToken;
