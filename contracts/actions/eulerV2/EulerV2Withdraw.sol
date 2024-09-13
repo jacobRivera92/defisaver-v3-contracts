@@ -5,13 +5,11 @@ pragma solidity =0.8.24;
 import { ActionBase } from "../ActionBase.sol";
 import { TokenUtils } from "../../utils/TokenUtils.sol";
 
-import { IEVault, IERC4626 } from "../../interfaces/eulerV2/IEVault.sol";
+import { IERC4626 } from "../../interfaces/eulerV2/IEVault.sol";
 import { IEVC } from "../../interfaces/eulerV2/IEVC.sol";
 import { EulerV2Helper } from "./helpers/EulerV2Helper.sol";
 
 contract EulerV2Withdraw is ActionBase, EulerV2Helper {
-    using TokenUtils for address;
-
     struct Params {
         address vault;
         address account;
