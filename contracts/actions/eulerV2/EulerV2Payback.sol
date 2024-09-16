@@ -9,9 +9,15 @@ import { EulerV2Helper } from "./helpers/EulerV2Helper.sol";
 import { IEVault, IRiskManager } from "../../interfaces/eulerV2/IEVault.sol";
 import { IEVC } from "../../interfaces/eulerV2/IEVC.sol";
 
+/// @title Payback debt assets to a Euler vault
 contract EulerV2Payback is ActionBase, EulerV2Helper {
     using TokenUtils for address;
 
+    /// @param vault The address of the vault
+    /// @param account The address of the Euler account, defaults to user's wallet
+    /// @param from The address from which to pull tokens to be paid back
+    /// @param amount The amount of assets to pay back (uint256.max for full debt repayment)
+    /// @param disableController Whether to disable the controller if full debt repayment
     struct Params {
         address vault;
         address account;
