@@ -2,6 +2,7 @@
 
 pragma solidity =0.8.24;
 
+import { IFluidVault } from "../../../../contracts/interfaces/fluid/vaults/IFluidVault.sol";
 import { IFluidVaultT1 } from "../../../../contracts/interfaces/fluid/vaults/IFluidVaultT1.sol";
 import { IFluidVaultResolver } from "../../../../contracts/interfaces/fluid/resolvers/IFluidVaultResolver.sol";
 import { FluidVaultT1Open } from "../../../../contracts/actions/fluid/vaultT1/FluidVaultT1Open.sol";
@@ -206,7 +207,7 @@ contract TestFluidVaultT1Payback is FluidTestBase {
                     uint256 exactPaybackAmount;
                     // parse logs to find exact payback amount
                     for (uint256 j = 0; i < logs.length; ++j) {
-                        if (logs[j].topics[0] == IFluidVaultT1.LogOperate.selector) {
+                        if (logs[j].topics[0] == IFluidVault.LogOperate.selector) {
                             ( , , , int256 debtAmt , ) = abi.decode(
                                 logs[j].data,
                                 (address, uint256, int256, int256, address)
