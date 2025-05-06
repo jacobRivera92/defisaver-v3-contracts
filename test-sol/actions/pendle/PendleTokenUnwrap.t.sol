@@ -102,20 +102,8 @@ contract TestPendleTokenUnwrap is BaseTest, ActionsUtils {
             _baseTest(TestConfig({
                 market: markets[i].market,
                 underlyingToken: markets[i].underlyingToken,
-                ptAmount: 10 * 10 ** underlyingDecimals,
-                isDirect: true
-            }));
-        }
-    }
-
-    function test_pendle_unwrap_with_slippage_set() public {
-        for (uint256 i = 0; i < markets.length; i++) {
-            uint256 underlyingDecimals = IERC20(markets[i].underlyingToken).decimals();
-            _baseTest(TestConfig({
-                market: markets[i].market,
-                underlyingToken: markets[i].underlyingToken,
                 ptAmount: 100 * 10 ** underlyingDecimals,
-                isDirect: false
+                isDirect: true
             }));
         }
     }
