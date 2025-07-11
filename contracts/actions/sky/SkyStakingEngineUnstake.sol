@@ -4,23 +4,20 @@ pragma solidity =0.8.24;
 
 import {ActionBase} from "../ActionBase.sol";
 import {TokenUtils} from "../../utils/TokenUtils.sol";
-import {SkyHelper} from "./helpers/SkyHelper.sol";
-import {IStakingRewards} from "../../interfaces/sky/IStakingRewards.sol";
 import {ILockstakeEngine} from "../../interfaces/sky/ILockstakeEngine.sol";
 
-// TODO -> remove USDS part
 /// @title Unstake SKY tokens from previously staked position
-contract SkyStakingEngineUnstake is ActionBase, SkyHelper {
+contract SkyStakingEngineUnstake is ActionBase {
     using TokenUtils for address;
 
     /// @param stakingContract address of the staking engine contract
-    /// @param amount amount of stakingToken to unstake
     /// @param index index of the urn
+    /// @param amount amount of stakingToken to unstake
     /// @param to address to which to send stakingToken
     struct Params {
         address stakingContract;
-        uint256 amount;
         uint256 index;
+        uint256 amount;
         address to;
     }
 
@@ -35,12 +32,12 @@ contract SkyStakingEngineUnstake is ActionBase, SkyHelper {
 
         inputData.stakingContract =
             _parseParamAddr(inputData.stakingContract, _paramMapping[0], _subData, _returnValues);
-        inputData.amount = _parseParamUint(inputData.amount, _paramMapping[1], _subData, _returnValues);
-        inputData.index = _parseParamUint(inputData.index, _paramMapping[2], _subData, _returnValues);
+        inputData.index = _parseParamUint(inputData.index, _paramMapping[1], _subData, _returnValues);
+        inputData.amount = _parseParamUint(inputData.amount, _paramMapping[2], _subData, _returnValues);
         inputData.to = _parseParamAddr(inputData.to, _paramMapping[3], _subData, _returnValues);
 
         (uint256 amountStaked, bytes memory logData) = _skyUnstakeFromStakingEngine(inputData);
-        emit ActionEvent("SkyStakingEngine", logData);
+        emit ActionEvent("SkyStakingEngineUnstake", logData);
         return bytes32(amountStaked);
     }
 
@@ -48,7 +45,7 @@ contract SkyStakingEngineUnstake is ActionBase, SkyHelper {
     function executeActionDirect(bytes memory _callData) public payable override {
         Params memory inputData = parseInputs(_callData);
         (, bytes memory logData) = _skyUnstakeFromStakingEngine(inputData);
-        logger.logActionDirectEvent("SkyStakingEngine", logData);
+        logger.logActionDirectEvent("SkyStakingEngineUnstake", logData);
     }
 
     /// @inheritdoc ActionBase
