@@ -4,11 +4,13 @@ pragma solidity =0.8.24;
 
 import {BaseTest} from "../../utils/BaseTest.sol";
 import {SmartWallet} from "../../utils/SmartWallet.sol";
+
 import {SkyStakingEngineOpen} from "../../../contracts/actions/sky/SkyStakingEngineOpen.sol";
 import {SkyStakingEngineStake} from "../../../contracts/actions/sky/SkyStakingEngineStake.sol";
 import {SkyStakingEngineUnstake} from "../../../contracts/actions/sky/SkyStakingEngineUnstake.sol";
 
 import {ILockstakeEngine} from "../../../contracts/interfaces/sky/ILockstakeEngine.sol";
+import {IStakingRewards} from "../../../contracts/interfaces/sky/IStakingRewards.sol";
 import {IERC20} from "../../../contracts/interfaces/IERC20.sol";
 
 import {ActionsUtils} from "../../utils/ActionsUtils.sol";
@@ -29,9 +31,12 @@ contract TestSkyStakingEngineUnstake is SkyExecuteActions {
     address walletAddr;
     address sender;
     uint256 constant AMOUNT = 1000e18;
+    address constant USDS_FARM = 0x38E4254bD82ED5Ee97CD1C4278FAae748d998865;
+
     SkyStakingEngineOpen open;
     SkyStakingEngineStake stake;
 
+    // TODO -> maybe move events into Interface ?
     event Free(address indexed owner, uint256 indexed index, address to, uint256 wad, uint256 freed);
 
     /*//////////////////////////////////////////////////////////////////////////
@@ -71,33 +76,34 @@ contract TestSkyStakingEngineUnstake is SkyExecuteActions {
         uint256 index = 0;
 
         // ! Stake
-        executeSkyStakingEngineStake(STAKING_ENGINE, SKY_ADDRESS, index, AMOUNT, sender, open, stake, wallet);
+        executeSkyStakingEngineStake(STAKING_ENGINE, SKY_ADDRESS, index, AMOUNT, sender, USDS_FARM, open, stake, wallet);
 
         // ! Variables for checks
         address urnAddr = ILockstakeEngine(STAKING_ENGINE).ownerUrns(walletAddr, index);
         IERC20 skyToken = IERC20(SKY_ADDRESS);
-        uint256 balanceSenderBefore = skyToken.balanceOf(sender);
-        uint256 balanceWalletBefore = skyToken.balanceOf(walletAddr);
+
+        uint256 balanceSenderBefore = skyToken.balanceOf(sender); // should have 0
         uint256 balanceStakingEngineBefore = skyToken.balanceOf(STAKING_ENGINE);
-        uint256 balanceLSSkyUrnBefore = IERC20(LOCK_STAKE_SKY).balanceOf(urnAddr);
+        uint256 balanceUrnStakedLSSkyInFarmBefore = IStakingRewards(USDS_FARM).balanceOf(urnAddr); // should have AMOUNT
 
         // ! Execution logic
         bytes memory executeActionCallData =
             executeActionCalldata(skyStakingEngineUnstakeEncode(STAKING_ENGINE, index, AMOUNT, sender), _isDirect);
-        skip(1000);
+        skip(365 days);
         vm.expectEmit(true, true, true, true, address(STAKING_ENGINE));
         emit Free(walletAddr, index, sender, AMOUNT, AMOUNT);
         wallet.execute(address(cut), executeActionCallData, 0);
 
         uint256 balanceSenderAfter = skyToken.balanceOf(sender);
-        uint256 balanceWalletAfter = skyToken.balanceOf(walletAddr);
         uint256 balanceStakingEngineAfter = skyToken.balanceOf(STAKING_ENGINE);
-        uint256 balanceLSSkyUrnAfter = IERC20(LOCK_STAKE_SKY).balanceOf(urnAddr);
+        uint256 balanceUrnStakedLSSkyInFarmAfter = IStakingRewards(USDS_FARM).balanceOf(urnAddr); // should have 0
 
         // ! Checks
-        assertEq(balanceSenderBefore, balanceSenderAfter - AMOUNT); // 0 before unstake, 100 after unstake
-        assertEq(balanceWalletBefore, balanceWalletAfter);
+        assertEq(balanceSenderBefore, balanceSenderAfter - AMOUNT); // 0 before unstake -> had all staked, 100 after unstake -> unstaked all
         assertEq(balanceStakingEngineBefore, balanceStakingEngineAfter + AMOUNT);
-        assertEq(balanceLSSkyUrnBefore, balanceLSSkyUrnAfter + AMOUNT);
+        assertEq(balanceUrnStakedLSSkyInFarmBefore, balanceUrnStakedLSSkyInFarmAfter + AMOUNT); // before unstaking, user staked LSSKY in Farm to earn rewards, after unstaking LSSKY he doesnt have that AMOUNT staked in farm
+
+        vm.prank(walletAddr);
+        ILockstakeEngine(STAKING_ENGINE).getReward(walletAddr, index, USDS_FARM, sender); // can get rewards after unstaked
     }
 }
