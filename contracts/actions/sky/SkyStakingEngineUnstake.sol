@@ -3,13 +3,10 @@
 pragma solidity =0.8.24;
 
 import {ActionBase} from "../ActionBase.sol";
-import {TokenUtils} from "../../utils/TokenUtils.sol";
 import {ILockstakeEngine} from "../../interfaces/sky/ILockstakeEngine.sol";
 
 /// @title Unstake SKY tokens from previously staked position
 contract SkyStakingEngineUnstake is ActionBase {
-    using TokenUtils for address;
-
     /// @param stakingContract address of the staking engine contract
     /// @param index index of the urn
     /// @param amount amount of stakingToken to unstake
@@ -56,10 +53,10 @@ contract SkyStakingEngineUnstake is ActionBase {
     //////////////////////////// ACTION LOGIC ////////////////////////////
 
     function _skyUnstakeFromStakingEngine(Params memory _inputData) internal returns (uint256, bytes memory logData) {
-        ILockstakeEngine(_inputData.stakingContract).free(
+        uint256 freed = ILockstakeEngine(_inputData.stakingContract).free(
             address(this), _inputData.index, _inputData.to, _inputData.amount
         );
-        return (_inputData.amount, abi.encode(_inputData));
+        return (freed, abi.encode(_inputData));
     }
 
     function parseInputs(bytes memory _callData) public pure returns (Params memory inputData) {
