@@ -16,8 +16,6 @@ const {
     getContractFromRegistry,
     isNetworkFork,
     redeploy,
-    balanceOf,
-    ETH_ADDR,
     sendEther,
 } = require('../../utils/utils');
 
